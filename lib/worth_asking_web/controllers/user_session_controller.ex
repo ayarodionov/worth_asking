@@ -8,10 +8,12 @@ defmodule WorthAskingWeb.UserSessionController do
     email = get_in(conn.assigns, [:current_scope, Access.key(:user), Access.key(:email)])
     form = Phoenix.Component.to_form(%{"email" => email}, as: "user")
 
-    user_return_to = get_session(conn, :user_return_to) || ""
-    question_flow = String.contains?(user_return_to, "/questions/new")
+    render(conn, :new, form: form, question_flow: question_flow?(conn))
+  end
 
-    render(conn, :new, form: form, question_flow: question_flow)
+  defp question_flow?(conn) do
+    user_return_to = get_session(conn, :user_return_to) || ""
+    String.contains?(user_return_to, "/questions/new")
   end
 
   # magic link login
@@ -31,7 +33,10 @@ defmodule WorthAskingWeb.UserSessionController do
       {:error, :not_found} ->
         conn
         |> put_flash(:error, "The link is invalid or it has expired.")
-        |> render(:new, form: Phoenix.Component.to_form(%{}, as: "user"))
+        |> render(:new,
+          form: Phoenix.Component.to_form(%{}, as: "user"),
+          question_flow: question_flow?(conn)
+        )
     end
   end
 
@@ -47,7 +52,7 @@ defmodule WorthAskingWeb.UserSessionController do
       # In order to prevent user enumeration attacks, don't disclose whether the email is registered.
       conn
       |> put_flash(:error, "Invalid email or password")
-      |> render(:new, form: form)
+      |> render(:new, form: form, question_flow: question_flow?(conn))
     end
   end
 
